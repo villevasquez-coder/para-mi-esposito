@@ -1,0 +1,1118 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>💍 Para Mi Prometido</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons" />
+  <style>
+    :root {
+      --bg: #09030f;
+      --surface: rgba(22, 8, 45, 0.95);
+      --panel: rgba(26, 10, 56, 0.96);
+      --text: #f7e6ff;
+      --muted: #cdb7ff;
+      --accent: #ff67d7;
+      --accent-soft: rgba(255, 103, 215, 0.16);
+      --border: rgba(255, 103, 215, 0.2);
+      --shadow: 0 28px 90px rgba(95, 27, 112, 0.28);
+      --radius: 28px;
+      --transition: 0.22s ease;
+      --font: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+    body.dark {
+      --bg: #04020a;
+      --surface: rgba(16, 5, 38, 0.98);
+      --panel: rgba(18, 6, 40, 0.99);
+      --text: #fff0ff;
+      --muted: #cdb7ff;
+      --accent: #ff92f0;
+      --accent-soft: rgba(255, 146, 240, 0.16);
+      --border: rgba(255, 146, 240, 0.24);
+      --shadow: 0 28px 90px rgba(80, 18, 95, 0.32);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; background: radial-gradient(circle at top left, rgba(255, 103, 215, 0.18), transparent 30%), radial-gradient(circle at bottom right, rgba(94, 23, 124, 0.4), transparent 40%), linear-gradient(180deg, #120017 0%, #04020a 100%); color: var(--text); font-family: var(--font); scroll-behavior: smooth; }
+    body { overflow-x: hidden; }
+    .topbar { position: fixed; top: 0; left: 0; right: 0; z-index: 1200; background: rgba(10, 4, 25, 0.92); backdrop-filter: blur(18px); border-bottom: 1px solid rgba(255,255,255,0.08); transition: background var(--transition), border-color var(--transition); }
+    .topbar.collapsed { background: rgba(10, 4, 25, 0.78); border-bottom: 1px solid rgba(255,255,255,0.04); }
+    .topbar.collapsed .nav { display: none; }
+    .topbar.collapsed .topbar-inner { padding-top: 0.35rem; padding-bottom: 0.35rem; }
+    :root { --topbar-height: 170px; }
+    .topbar-inner { width: min(1220px, 100%); margin: 0 auto; display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; padding: 0.55rem 0.9rem; flex-wrap: wrap; }
+    body { overflow-x: hidden; scroll-padding-top: var(--topbar-height); }
+    /* When the topbar is collapsed, reduce the effective topbar height so content moves down */
+    body.topbar-collapsed { --topbar-height: 78px; }
+    .brand { display: inline-flex; align-items: center; gap: 0.65rem; font-size: 1rem; font-weight: 800; flex: 0 0 auto; }
+    .brand span { font-size: 1.35rem; }
+    .brand strong { color: var(--accent); }
+    .nav { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.45rem; justify-items: stretch; flex: 1 1 100%; width: 100%; max-width: 100%; padding-bottom: 0.05rem; }
+    .nav-link { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.5rem 0.75rem; color: var(--muted); text-decoration: none; border-radius: 24px; border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.04); transition: transform var(--transition), background var(--transition), color var(--transition); font-size: 0.88rem; width: 100%; justify-content: center; }
+    .nav-link:hover, .nav-link.active { background: rgba(255,103,215,0.22); color: #fff; transform: translateY(-1px); }
+    .nav-link .material-icons { font-size: 1.1rem; }
+    .nav-link span:last-child { font-size: 0.95rem; line-height: 1.2; }
+    .nav-toggle { display: none; border: none; background: none; color: var(--text); font-size: 1.15rem; cursor: pointer; }
+    .top-actions { display: flex; gap: 0.5rem; align-items: center; flex: 0 0 auto; }
+    .pill { border: none; border-radius: 999px; padding: 0.8rem 1rem; cursor: pointer; transition: transform var(--transition), background var(--transition); }
+    .pill.primary { background: linear-gradient(135deg, #ff67d7, #ffaeff); color: #111; font-weight: 700; box-shadow: 0 14px 34px rgba(255,103,215,0.2); }
+    .pill.secondary { background: rgba(255,255,255,0.08); color: var(--text); }
+    .pill:hover { transform: translateY(-1px); }
+    .switch { display: inline-flex; align-items: center; gap: 0.7rem; padding: 0.75rem 0.95rem; border-radius: 999px; border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.06); cursor: pointer; }
+    .switch input { accent-color: var(--accent); }
+
+    main { padding: calc(var(--topbar-height) + 1rem) 1rem 2rem; }
+    .hero { width: min(1240px, 100%); margin: 0 auto 2rem; display: grid; grid-template-columns: 1.35fr 1fr; gap: 1.5rem; }
+    #home { padding-top: 0.8rem; }
+    .hero-panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); padding: 2rem; display: grid; gap: 1.4rem; }
+    .hero-panel h1 { margin: 0; font-size: clamp(2.3rem, 4vw, 3.5rem); line-height: 1.02; }
+    .hero-panel p { margin: 0; color: var(--muted); line-height: 1.75; }
+    .hero-grid { display: grid; gap: 1rem; }
+    .hero-card { padding: 1.2rem; background: rgba(255,255,255,0.06); border-radius: 26px; border: 1px solid rgba(255,255,255,0.08); box-shadow: 0 20px 50px rgba(0,0,0,0.12); }
+    .hero-card strong { display: block; margin-bottom: 0.5rem; }
+    .hero-highlight { display: inline-flex; align-items: center; justify-content: center; padding: 0.95rem 1.1rem; border-radius: 999px; background: rgba(255,255,255,0.08); color: var(--accent); width: fit-content; }
+
+    .map-frame { width: 100%; min-height: 72vh; border-radius: 32px; overflow: hidden; border: 1px solid rgba(255,255,255,0.08); box-shadow: var(--shadow); background: #000; }
+    #map { width: 100%; height: 72vh; }
+    .map-error { display: none; max-width: 1240px; margin: 1rem auto; padding: 1rem 1.25rem; border-radius: var(--radius); background: rgba(255,255,255,0.95); color: #2a042a; border: 1px solid rgba(255,103,215,0.22); }
+    body.dark .map-error { background: rgba(18, 11, 34, 0.96); color: var(--text); }
+
+    .section { width: min(1240px, 100%); margin: 3rem auto; display: grid; gap: 1.2rem; }
+    .section-header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem; }
+    .section-header h2 { margin: 0; font-size: clamp(1.75rem, 3vw, 2.3rem); }
+    .section-header p { margin: 0; color: var(--muted); max-width: 68ch; line-height: 1.6; }
+    .section-content { display: grid; gap: 1rem; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+
+    .card { position: relative; overflow: hidden; border-radius: var(--radius); background: var(--panel); border: 1px solid rgba(255,255,255,0.08); padding: 1.35rem; box-shadow: var(--shadow); display: grid; gap: 0.85rem; }
+    .card::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, rgba(255,103,215,0.08), transparent 50%); pointer-events: none; }
+    .card h3, .card strong, .card p, .card span, .card li { position: relative; z-index: 1; }
+    .card h3 { margin: 0; font-size: 1.05rem; }
+    .card p, .card span, .card li { margin: 0; color: var(--muted); line-height: 1.7; }
+    .tag { display: inline-flex; align-items: center; justify-content: center; padding: 0.35rem 0.75rem; border-radius: 999px; background: rgba(255,103,215,0.12); color: var(--text); font-size: 0.85rem; width: fit-content; }
+    .card-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: space-between; align-items: center; }
+    .card-actions button { border: none; border-radius: 999px; padding: 0.7rem 0.95rem; cursor: pointer; transition: transform var(--transition), background var(--transition); }
+    .small-button { background: rgba(255,255,255,0.08); color: var(--text); }
+    .small-button:hover { background: rgba(255,255,255,0.14); }
+    .large-button { background: linear-gradient(135deg, #ff67d7, #ffaeff); color: #111; }
+
+    .search-row { display: grid; gap: 0.9rem; grid-template-columns: 1fr auto; align-items: center; }
+    .search-field { width: 100%; border-radius: 999px; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.07); color: var(--text); padding: 0.95rem 1rem; transition: border-color var(--transition), background var(--transition); }
+    .search-field:focus { outline: none; border-color: rgba(255,103,215,0.45); background: rgba(255,255,255,0.12); }
+    .search-actions { display: flex; align-items: center; gap: 0.75rem; }
+    .icon-button { display: inline-flex; align-items: center; justify-content: center; width: 2.6rem; height: 2.6rem; border-radius: 999px; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.06); color: var(--text); cursor: pointer; transition: transform var(--transition), background var(--transition), border-color var(--transition); }
+    .icon-button:hover { background: rgba(255,255,255,0.12); transform: translateY(-1px); border-color: rgba(255,103,215,0.26); }
+    .icon-button .material-icons { font-size: 1.2rem; }
+    .poem-grid, .song-grid { display: grid; gap: 1rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .song-grid { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+    .pagination { display: flex; justify-content: center; margin-top: 1rem; }
+    .pagination-controls { display: inline-flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; padding: 0.45rem 0.75rem; border-radius: 999px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.08); }
+    .page-button { border: 1px solid rgba(255,255,255,0.14); background: transparent; color: var(--text); border-radius: 999px; padding: 0.7rem 1rem; cursor: pointer; transition: background var(--transition), transform var(--transition); }
+    .page-button:hover:not(.disabled) { background: rgba(255,103,215,0.18); transform: translateY(-1px); }
+    .page-button.disabled { opacity: .45; cursor: default; transform: none; }
+    .page-info { color: var(--muted); font-size: 0.95rem; }
+    .fade-enter { opacity: 0; transform: translateY(12px); }
+    .fade-enter-active { opacity: 1; transform: translateY(0); transition: opacity 0.24s ease, transform 0.24s ease; }
+    .filters { display: flex; flex-wrap: wrap; gap: 0.65rem; }
+    .filters button { border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.06); color: var(--text); padding: 0.7rem 0.95rem; border-radius: 999px; cursor: pointer; transition: background var(--transition); }
+    .filters button.active { background: rgba(255,103,215,0.22); border-color: rgba(255,103,215,0.3); }
+
+    .country-panel { display: grid; gap: 1rem; grid-template-columns: 1.1fr 0.9fr; }
+    .country-card { position: relative; border-radius: var(--radius); overflow: hidden; min-height: 360px; }
+    .country-card img { width: 100%; height: 100%; object-fit: cover; transition: transform 1s ease; }
+    .country-card:hover img { transform: scale(1.05); }
+    .country-card::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 35%, rgba(5,2,20,0.9) 100%); }
+    .country-card-content { position: absolute; left: 1.1rem; right: 1.1rem; bottom: 1.1rem; z-index: 1; display: grid; gap: 0.25rem; }
+    .country-card-content h3 { margin: 0; font-size: 1.7rem; }
+    .country-card-content span { color: rgba(255,255,255,0.92); }
+
+    .country-info { display: grid; gap: 1rem; }
+    .detail-row { display: grid; gap: 0.35rem; }
+    .detail-row strong { font-size: 0.95rem; }
+    .detail-row span { color: var(--muted); }
+    .copy-share { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+
+    .cards-wide { display: grid; gap: 1rem; }
+    .cards-wide article { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.08); padding: 1rem; border-radius: 24px; box-shadow: var(--shadow); }
+    .cards-wide article h3 { margin: 0 0 0.6rem; }
+    .cards-wide article p { margin: 0; }
+
+    .gallery-grid { display: grid; gap: 1rem; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .gallery-item { position: relative; min-height: 260px; border-radius: var(--radius); overflow: hidden; background-size: cover; background-position: center; box-shadow: var(--shadow); }
+    .gallery-item::before { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 40%, rgba(5,2,18,0.85) 100%); }
+    .gallery-item-content { position: absolute; left: 1rem; right: 1rem; bottom: 1rem; z-index: 1; color: #fff; display: grid; gap: 0.3rem; }
+    .gallery-item small { color: rgba(255,255,255,0.82); }
+
+    .clock-grid { display: grid; gap: 1rem; grid-template-columns: repeat(2, minmax(0, 1fr)); justify-items: center; }
+    .clock-card { width: 100%; max-width: 420px; }
+    .clock-face { width: 150px; height: 150px; border-radius: 50%; background: radial-gradient(circle at 35% 25%, rgba(255,255,255,0.02), rgba(0,0,0,0.18)); margin: 0.9rem auto; position: relative; border: 6px solid rgba(255,255,255,0.04); display:flex; align-items:center; justify-content:center; }
+    .hand { position: absolute; bottom: 50%; left: 50%; transform-origin: 50% 100%; background: var(--muted); border-radius: 2px; }
+    .hand.hour { width: 6px; height: 30%; transform: rotate(0deg); }
+    .hand.minute { width: 4px; height: 40%; transform: rotate(0deg); }
+    .hand.second { width: 2px; height: 46%; background: var(--accent); transform: rotate(0deg); }
+    @media (max-width: 720px) {
+      .topbar-inner { padding: 0.45rem 0.6rem; }
+      .nav { overflow-x: auto; }
+      .nav-toggle { display: inline-flex; }
+      main { padding-top: 78px; }
+      .nav-link { padding: 0.35rem 0.6rem; }
+      .clock-face { width: 120px; height: 120px; }
+    }
+    @media (max-width: 720px) {
+      .topbar-inner { padding: 0.45rem 0.6rem; }
+      .nav { display: none; }
+      .nav-toggle { display: inline-flex; }
+      main { padding-top: 78px; }
+      .nav-link { padding: 0.45rem 0.6rem; }
+    }
+    .clock-card { border-radius: var(--radius); background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); padding: 1.25rem; box-shadow: var(--shadow); }
+    .clock-card strong { display: block; margin-bottom: 0.8rem; }
+    .countdown-row { display: grid; gap: 0.75rem; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .countdown-value { padding: 0.9rem; border-radius: 20px; background: rgba(255,255,255,0.08); text-align: center; }
+    .countdown-value span { display: block; font-size: 1.3rem; font-weight: 700; }
+    .countdown-value small { color: var(--muted); }
+    .clock-face { position: relative; width: 100%; aspect-ratio: 1 / 1; border-radius: 50%; background: radial-gradient(circle at top left, #fff7d9 0%, #d5b76d 48%, #8f6d24 100%); box-shadow: inset 0 0 20px rgba(0,0,0,0.12); }
+    .clock-face::before { content: ''; position: absolute; inset: 46%; border-radius: 50%; background: #3d2a0c; box-shadow: 0 0 0 6px rgba(255,255,255,0.32); }
+    .hand { position: absolute; left: 50%; top: 50%; transform-origin: bottom center; border-radius: 999px; }
+    .hand.hour { width: 8px; height: 24%; background: #39280f; }
+    .hand.minute { width: 5px; height: 32%; background: #2f1f0c; }
+    .hand.second { width: 2px; height: 38%; background: #ba0f9f; }
+
+    .favorite-badge { position: absolute; top: 1rem; right: 1rem; width: 2.5rem; height: 2.5rem; border-radius: 999px; background: rgba(255,103,215,0.92); color: #111; display: grid; place-items: center; font-size: 1rem; box-shadow: 0 10px 26px rgba(255,103,215,0.22); }
+    .hidden { display: none !important; }
+    .rotate { animation: rotate 6s linear infinite; }
+    @keyframes rotate { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+    @media (max-width: 1040px) { .hero { grid-template-columns: 1fr; } .country-panel, .grid-2, .gallery-grid, .clock-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 880px) { .poem-grid, .song-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 760px) { .topbar-inner { flex-direction: column; align-items: stretch; } .nav { display: none; } .nav.open { display: flex; } .nav-toggle { display: inline-flex; } .search-row { grid-template-columns: 1fr; } .section-header { align-items: flex-start; } }
+  </style>
+</head>
+<body class="light">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand"><span class="material-icons">favorite</span><strong>Para Mi Prometido</strong></div>
+      <button class="nav-toggle" id="navToggle" aria-label="Mostrar menú">☰</button>
+      <nav class="nav" id="navigation">
+        <a class="nav-link active" href="#home"><span class="material-icons">home</span><span>Inicio</span></a>
+        <a class="nav-link" href="#mapSection"><span class="material-icons">public</span><span>Mapa del Amor</span></a>
+        <a class="nav-link" href="#philosophySection"><span class="material-icons">menu_book</span><span>Poemas Filosóficos</span></a>
+        <a class="nav-link" href="#christianSection"><span class="material-icons">menu_book</span><span>Poemas Cristianos</span></a>
+        <a class="nav-link" href="#christopherSection"><span class="material-icons">favorite_border</span><span>Para Mi Prometido</span></a>
+        <a class="nav-link" href="#songsSection"><span class="material-icons">music_note</span><span>Canciones</span></a>
+        <a class="nav-link" href="#clocksSection"><span class="material-icons">schedule</span><span>Relojes Especiales</span></a>
+        <a class="nav-link" href="#gallerySection"><span class="material-icons">photo</span><span>Galería</span></a>
+        <a class="nav-link" href="#favoritesSection"><span class="material-icons">star</span><span>Favoritos</span></a>
+        <a class="nav-link" href="#settingsSection"><span class="material-icons">settings</span><span>Configuración</span></a>
+      </nav>
+      <div class="top-actions">
+        <button class="pill primary" id="scrollFavorites">Ver Favoritos</button>
+      <button class="pill secondary" id="toggleTopbar">Ocultar opciones</button>
+        <label class="switch"><span>Modo oscuro</span><input id="themeToggle" type="checkbox" aria-label="Activar modo oscuro"></label>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section id="home" class="hero">
+      <article class="hero-panel">
+        <span class="tag">Bienvenida</span>
+        <h1>Buenos días, amor ❤️</h1>
+        <p>Buenos días, mi amor, que tu día esté lleno de luz, sonrisas y mi cariño. Buenas tardes, corazón, que el tiempo se vuelva más dulce pensando en ti. Y buenas noches, mi amor, que descanses con el calor de mi corazón.</p>
+        <div class="hero-grid">
+          <article class="hero-card" id="welcomeCard1"><strong>Mensaje de luz</strong><span id="welcomeText1">«Este es el día que hizo Jehová; nos gozaremos y alegraremos en él.» — Salmo 118:24</span></article>
+          <article class="hero-card" id="welcomeCard2"><strong>Mensaje de paz</strong><span id="welcomeText2">«La paz os dejo, mi paz os doy.» — Juan 14:27</span></article>
+          <article class="hero-card" id="welcomeCard3"><strong>Mensaje de esperanza</strong><span id="welcomeText3">«Porque yo sé los planes que tengo para vosotros.» — Jeremías 29:11</span></article>
+        </div>
+      </article>
+      <article class="hero-panel country-panel">
+        <div class="country-card">
+          <img id="countryImage" src="https://images.unsplash.com/photo-1511974035430-5de47d3b95da?auto=format&fit=crop&w=1400&q=80" alt="Imagen representativa del país" />
+          <div class="country-card-content">
+            <span id="countryFlag" class="tag">🌎 Bandera</span>
+            <h3 id="countryName">Mundo</h3>
+            <span id="countryPhrase">Te amo</span>
+          </div>
+        </div>
+        <div class="country-info">
+          <div class="detail-row"><strong>Capital</strong><span id="countryCapital">Global</span></div>
+          <div class="detail-row"><strong>Región</strong><span id="countryRegion">Global</span></div>
+          <div class="detail-row"><strong>Idioma</strong><span id="countryLanguage">Español</span></div>
+          <div class="detail-row"><strong>Curiosidad romántica</strong><span id="countryCuriosity">Selecciona un país para descubrir un dato especial.</span></div>
+          <div class="detail-row"><strong>Frase romántica</strong><span id="countryRomanticPhrase">El amor se siente en cada rincón del mundo.</span></div>
+          <div class="copy-share">
+            <button class="pill secondary" id="copyLove">Copiar frase</button>
+            <button class="pill secondary" id="shareLove">Compartir</button>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <section id="mapSection" class="section">
+      <div class="section-header">
+        <div>
+          <h2>🗺️ Mapa del Amor</h2>
+          <p>Explora países, descubre cómo se dice "Te amo" y encuentra frases especiales que conectan corazones.</p>
+        </div>
+        <div class="filters">
+          <button class="pill secondary" id="resetMap">Restablecer mapa</button>
+        </div>
+      </div>
+      <div class="map-frame"><div id="map"></div></div>
+      <div id="mapError" class="map-error"></div>
+    </section>
+
+    <section id="christianSection" class="section">
+      <div class="section-header">
+        <div>
+          <h2>✝️ Poemas Cristianos</h2>
+          <p>50 poemas cristianos de amor para noviazgo, matrimonio, gratitud y fe en pareja.</p>
+        </div>
+      </div>
+      <div class="search-row">
+        <input id="christianSearch" class="search-field" type="search" placeholder="Buscar poemas cristianos" aria-label="Buscar poemas cristianos" />
+        <div class="search-actions">
+          <button class="icon-button" id="christianReset" type="button" aria-label="Reiniciar búsqueda de poemas cristianos">
+            <span class="material-icons">refresh</span>
+          </button>
+        </div>
+      </div>
+      <div id="christianList" class="poem-grid"></div>
+      <div class="pagination" id="christianPagination"></div>
+      <p id="christianEmpty" class="hidden">No se encontraron poemas cristianos.</p>
+    </section>
+
+    <section id="christopherSection" class="section">
+      <div class="section-header">
+        <div>
+          <h2>❤️ De tu amado Christopher</h2>
+          <p>25 poemas originales, románticos y tiernos. Todos terminan con "Con amor, Christopher ❤️".</p>
+        </div>
+      </div>
+      <div id="christopherList" class="grid-3"></div>
+    </section>
+
+    <section id="philosophySection" class="section">
+      <div class="section-header">
+        <div>
+          <h2>📜 Poemas Filosóficos</h2>
+          <p>100 poemas populares estilo Pinterest sobre amor verdadero, destino, vida, felicidad, nostalgia y esperanza.</p>
+        </div>
+      </div>
+      <div class="search-row">
+        <input id="philosophySearch" class="search-field" type="search" placeholder="Buscar poemas filosóficos" aria-label="Buscar poemas filosóficos" />
+        <div class="search-actions">
+          <button class="icon-button" id="philosophyReset" type="button" aria-label="Reiniciar búsqueda de poemas filosóficos">
+            <span class="material-icons">refresh</span>
+          </button>
+        </div>
+      </div>
+      <div class="filters" id="philosophyTags"></div>
+      <div id="philosophyList" class="poem-grid"></div>
+      <div class="pagination" id="philosophyPagination"></div>
+      <p id="philosophyEmpty" class="hidden">No se encontraron poemas filosóficos.</p>
+    </section>
+
+    <section id="songsSection" class="section">
+      <div class="section-header">
+        <div>
+          <h2>🎵 Canciones</h2>
+          <p>Más de 100 canciones románticas, K-Pop, J-Pop, cristianas, latinas, baladas y acústicas.</p>
+        </div>
+      </div>
+      <div class="search-row">
+        <input id="songSearch" class="search-field" type="search" placeholder="Buscar canciones" aria-label="Buscar canciones" />
+        <div class="search-actions">
+          <button class="icon-button" id="songReset" type="button" aria-label="Reiniciar búsqueda de canciones">
+            <span class="material-icons">refresh</span>
+          </button>
+          <button class="pill secondary" id="randomSongs" type="button">Aleatorio</button>
+        </div>
+      </div>
+      <div class="filters" id="songFilters"></div>
+      <div id="songList" class="song-grid"></div>
+      <div class="pagination" id="songPagination"></div>
+      <p id="songEmpty" class="hidden">No se encontraron canciones.</p>
+    </section>
+
+    <section id="clocksSection" class="section">
+      <div class="section-header">
+        <div>
+          <h2>🕰️ Relojes Especiales</h2>
+          <p>Cuatro contadores en tiempo real para fechas especiales con estilo de reloj antiguo romántico.</p>
+        </div>
+      </div>
+      <div class="clock-grid">
+        <article class="clock-card">
+          <strong>Mes cumplido (10 de cada mes)</strong>
+          <div class="clock-face" id="monthlyClock"><div class="hand hour"></div><div class="hand minute"></div><div class="hand second"></div></div>
+          <div class="countdown-row" id="monthlyCountdown"></div>
+        </article>
+        <article class="clock-card">
+          <strong>Cumpleaños de Chris</strong>
+          <div class="clock-face" id="chrisClock"><div class="hand hour"></div><div class="hand minute"></div><div class="hand second"></div></div>
+          <div class="countdown-row" id="chrisCountdown"></div>
+        </article>
+        <article class="clock-card">
+          <strong>Cumpleaños de Joshua Bello</strong>
+          <div class="clock-face" id="joshuaClock"><div class="hand hour"></div><div class="hand minute"></div><div class="hand second"></div></div>
+          <div class="countdown-row" id="joshuaCountdown"></div>
+        </article>
+        <article class="clock-card">
+          <strong>Aniversario de Amor</strong>
+          <div class="clock-face" id="anniversaryClock"><div class="hand hour"></div><div class="hand minute"></div><div class="hand second"></div></div>
+          <div class="countdown-row" id="anniversaryCountdown"></div>
+        </article>
+      </div>
+    </section>
+
+    <section id="gallerySection" class="section">
+      <div class="section-header">
+        <div>
+          <h2>📸 Galería</h2>
+          <p>Imágenes románticas, flores, paisajes y citas con estilo moderno para compartir.</p>
+        </div>
+      </div>
+      <div class="gallery-grid">
+        <article class="gallery-item" style="background-image:url('https://images.unsplash.com/photo-1519125323398-675f0ddb6308?auto=format&fit=crop&w=1000&q=80');"><div class="gallery-item-content"><strong>Flores</strong><small>Amor floreciente.</small></div></article>
+        <article class="gallery-item" style="background-image:url('https://images.unsplash.com/photo-1491553895911-0055eca6402d?auto=format&fit=crop&w=1000&q=80');"><div class="gallery-item-content"><strong>Corazones</strong><small>Latidos compartidos.</small></div></article>
+        <article class="gallery-item" style="background-image:url('https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?auto=format&fit=crop&w=1000&q=80');"><div class="gallery-item-content"><strong>Paisaje</strong><small>Invita a soñar juntos.</small></div></article>
+        <article class="gallery-item" style="background-image:url('https://images.unsplash.com/photo-1517836357463-d25dfeac3438?auto=format&fit=crop&w=1000&q=80');"><div class="gallery-item-content"><strong>Versículo</strong><small>Palabras con fe.</small></div></article>
+        <article class="gallery-item" style="background-image:url('https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1000&q=80');"><div class="gallery-item-content"><strong>Cita</strong><small>Reflexión suave.</small></div></article>
+        <article class="gallery-item" style="background-image:url('https://images.unsplash.com/photo-1501973801540-537f08ccae7d?auto=format&fit=crop&w=1000&q=80');"><div class="gallery-item-content"><strong>Pinterest</strong><small>Estilo elegante.</small></div></article>
+      </div>
+    </section>
+
+    <section id="favoritesSection" class="section">
+      <div class="section-header">
+        <div>
+          <h2>⭐ Favoritos</h2>
+          <p>Recupera tus poemas y canciones preferidas en todo momento.</p>
+        </div>
+      </div>
+      <div class="section-content">
+        <article class="card">
+          <h3>Poemas favoritos</h3>
+          <div id="favoritePoems" class="grid-3"></div>
+          <p id="favoritesPoemsEmpty" class="hidden">No tienes poemas favoritos aún.</p>
+        </article>
+        <article class="card">
+          <h3>Canciones favoritas</h3>
+          <div id="favoriteSongs" class="grid-3"></div>
+          <p id="favoritesSongsEmpty" class="hidden">No tienes canciones favoritas aún.</p>
+        </article>
+        
+      </div>
+    </section>
+
+    <section id="settingsSection" class="section">
+      <div class="section-header">
+        <div>
+          <h2>⚙️ Configuración</h2>
+          <p>Ajusta el tema y administra tus favoritos para una experiencia personalizada.</p>
+        </div>
+      </div>
+      <div class="grid-2">
+        <article class="card">
+          <h3>Tema oscuro</h3>
+          <p>Activa el modo oscuro para una apariencia más íntima y elegante.</p>
+          <label class="switch"><span>Activar tema oscuro</span><input id="settingsThemeToggle" type="checkbox" aria-label="Activar modo oscuro"></label>
+        </article>
+        <article class="card">
+          <h3>Borrar favoritos</h3>
+          <p>Elimina todos los favoritos guardados en el almacenamiento local.</p>
+          <button class="pill secondary" id="clearFavorites">Eliminar favoritos</button>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const countryData = {
+      ES: { name: 'España', language: 'Español', phrase: 'Te amo', capital: 'Madrid', region: 'Europa', curiosity: 'En España, las cartas de amor y los paseos por ciudades históricas son tradicionales.', romanticPhrase: 'Tu sonrisa es mi paseo por Madrid.', flag: '🇪🇸', image: 'https://images.unsplash.com/photo-1501630834273-4b5604d2ee31?auto=format&fit=crop&w=1400&q=80' },
+      FR: { name: 'Francia', language: 'Francés', phrase: 'Je t’aime', capital: 'París', region: 'Europa', curiosity: 'París es considerada la capital del amor por sus cafés y puentes románticos.', romanticPhrase: 'Contigo cada día es París al atardecer.', flag: '🇫🇷', image: 'https://images.unsplash.com/photo-1491553895911-0055eca6402d?auto=format&fit=crop&w=1400&q=80' },
+      IT: { name: 'Italia', language: 'Italiano', phrase: 'Ti amo', capital: 'Roma', region: 'Europa', curiosity: 'Los paseos por Venecia y las cenas a la luz de las velas son muy románticos.', romanticPhrase: 'Eres mi noche italiana perfecta.', flag: '🇮🇹', image: 'https://images.unsplash.com/photo-1508051123996-69f8caf4891e?auto=format&fit=crop&w=1400&q=80' },
+      US: { name: 'Estados Unidos', language: 'Inglés', phrase: 'I love you', capital: 'Washington D.C.', region: 'América del Norte', curiosity: 'Nueva York es famosa por sus propuestas en Central Park y sus luces nocturnas.', romanticPhrase: 'Eres mi skyline favorito.', flag: '🇺🇸', image: 'https://images.unsplash.com/photo-1483721310020-03333e577078?auto=format&fit=crop&w=1400&q=80' },
+      MX: { name: 'México', language: 'Español', phrase: 'Te amo', capital: 'Ciudad de México', region: 'América del Norte', curiosity: 'En México, los detalles románticos tienen un toque cálido y familiar.', romanticPhrase: 'Tu voz es mi canción mexicana favorita.', flag: '🇲🇽', image: 'https://images.unsplash.com/photo-1524272332610-8efd1e5d8e00?auto=format&fit=crop&w=1400&q=80' },
+      BR: { name: 'Brasil', language: 'Portugués', phrase: 'Eu te amo', capital: 'Brasilia', region: 'América del Sur', curiosity: 'El carnaval celebra el amor con música, baile y alegría.', romanticPhrase: 'Contigo cada día es carnaval.', flag: '🇧🇷', image: 'https://images.unsplash.com/photo-1493558103817-58b2924bce98?auto=format&fit=crop&w=1400&q=80' },
+      AR: { name: 'Argentina', language: 'Español', phrase: 'Te amo', capital: 'Buenos Aires', region: 'América del Sur', curiosity: 'El tango argentino es una expresión intensa y apasionada del amor.', romanticPhrase: 'Nuestro amor tiene ritmo de tango.', flag: '🇦🇷', image: 'https://images.unsplash.com/photo-1517863530905-0f4d23a39958?auto=format&fit=crop&w=1400&q=80' },
+      CA: { name: 'Canadá', language: 'Inglés', phrase: 'I love you', capital: 'Ottawa', region: 'América del Norte', curiosity: 'Las auroras boreales canadienses crean momentos mágicos para parejas.', romanticPhrase: 'Tus ojos brillan como la aurora boreal.', flag: '🇨🇦', image: 'https://images.unsplash.com/photo-1493246507139-91e8fad9978e?auto=format&fit=crop&w=1400&q=80' },
+      AU: { name: 'Australia', language: 'Inglés', phrase: 'I love you', capital: 'Canberra', region: 'Oceanía', curiosity: 'Las playas australianas son escenarios inolvidables para promesas junto al mar.', romanticPhrase: 'Eres mi atardecer ideal.', flag: '🇦🇺', image: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1400&q=80' },
+      JP: { name: 'Japón', language: 'Japonés', phrase: '愛してる', capital: 'Tokio', region: 'Asia', curiosity: 'En Japón, San Valentín se celebra con chocolates y gestos sinceros.', romanticPhrase: 'Nuestro amor es sereno como los cerezos en flor.', flag: '🇯🇵', image: 'https://images.unsplash.com/photo-1519125323398-675f0ddb6308?auto=format&fit=crop&w=1400&q=80' },
+      CN: { name: 'China', language: 'Chino', phrase: '我爱你', capital: 'Beijing', region: 'Asia', curiosity: 'Las leyendas chinas hablan de amores eternos y promesas inolvidables.', romanticPhrase: 'Eres mi leyenda favorita.', flag: '🇨🇳', image: 'https://images.unsplash.com/photo-1517836357463-d25dfeac3438?auto=format&fit=crop&w=1400&q=80' },
+      IN: { name: 'India', language: 'Hindi', phrase: 'मैं तुमसे प्यार करता हूँ', capital: 'Nueva Delhi', region: 'Asia', curiosity: 'Las bodas indias celebran el amor con colores, música y devoción.', romanticPhrase: 'Eres mi bendición eterna.', flag: '🇮🇳', image: 'https://images.unsplash.com/photo-1500534314209-a25ddb2bd429?auto=format&fit=crop&w=1400&q=80' },
+      RU: { name: 'Rusia', language: 'Ruso', phrase: 'Я тебя люблю', capital: 'Moscú', region: 'Europa/Asia', curiosity: 'Las noches nevadas rusas añaden un aura romántica a cualquier abrazo.', romanticPhrase: 'Nuestro amor es un cuento bajo la nieve.', flag: '🇷🇺', image: 'https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=1400&q=80' },
+      TR: { name: 'Turquía', language: 'Turco', phrase: 'Seni seviyorum', capital: 'Ankara', region: 'Asia/Europa', curiosity: 'Estambul une dos continentes y crea paseos románticos junto al Bósforo.', romanticPhrase: 'Eres mi puente entre dos mundos.', flag: '🇹🇷', image: 'https://images.unsplash.com/photo-1501973801540-537f08ccae7d?auto=format&fit=crop&w=1400&q=80' },
+      NL: { name: 'Países Bajos', language: 'Neerlandés', phrase: 'Ik hou van jou', capital: 'Ámsterdam', region: 'Europa', curiosity: 'Los canales y tulipanes de Ámsterdam forman un escenario romántico único.', romanticPhrase: 'Tu amor es mi paseo entre flores.', flag: '🇳🇱', image: 'https://images.unsplash.com/photo-1499872961338-15656087e1c0?auto=format&fit=crop&w=1400&q=80' },
+      SE: { name: 'Suecia', language: 'Sueco', phrase: 'Jag älskar dig', capital: 'Estocolmo', region: 'Europa', curiosity: 'Los fiordos suecos ofrecen calma y momentos íntimos para parejas.', romanticPhrase: 'Eres mi refugio helado y cálido.', flag: '🇸🇪', image: 'https://images.unsplash.com/photo-1500534314209-a25ddb2bd429?auto=format&fit=crop&w=1400&q=80' },
+      NO: { name: 'Noruega', language: 'Noruego', phrase: 'Jeg elsker deg', capital: 'Oslo', region: 'Europa', curiosity: 'Las auroras boreales noruegas crean un espectáculo perfecto para mimos.', romanticPhrase: 'Tu amor brilla como la aurora.', flag: '🇳🇴', image: 'https://images.unsplash.com/photo-1500534314209-a25ddb2bd429?auto=format&fit=crop&w=1400&q=80' },
+      EG: { name: 'Egipto', language: 'Árabe', phrase: 'أحبك', capital: 'El Cairo', region: 'África', curiosity: 'Las historias junto al Nilo evocan un amor antiguo y majestuoso.', romanticPhrase: 'Eres la historia más bella de mi vida.', flag: '🇪🇬', image: 'https://images.unsplash.com/photo-1500534314209-a25ddb2bd429?auto=format&fit=crop&w=1400&q=80' },
+      ZA: { name: 'Sudáfrica', language: 'Inglés', phrase: 'I love you', capital: 'Ciudad del Cabo', region: 'África', curiosity: 'Los paisajes sudafricanos ofrecen atardeceres inolvidables para el amor.', romanticPhrase: 'Nuestro amor es un viaje dorado.', flag: '🇿🇦', image: 'https://images.unsplash.com/photo-1500534314209-a25ddb2bd429?auto=format&fit=crop&w=1400&q=80' }
+    };
+
+    const countryA3ToA2 = { USA: 'US', ESP: 'ES', FRA: 'FR', ITA: 'IT', BRA: 'BR', MEX: 'MX', ARG: 'AR', CAN: 'CA', AUS: 'AU', RUS: 'RU', DEU: 'DE', CHN: 'CN', JPN: 'JP', IND: 'IN', GBR: 'GB', TUR: 'TR', NLD: 'NL', SWE: 'SE', NOR: 'NO', ZAF: 'ZA', EGY: 'EG', COL: 'CO', PER: 'PE', CHL: 'CL', PRT: 'PT', POL: 'PL', GRC: 'GR', KOR: 'KR', SGP: 'SG', NZL: 'NZ', SVN: 'SI', BEL: 'BE', CHE: 'CH', AUT: 'AT', DNK: 'DK', FIN: 'FI', IRL: 'IE', CZE: 'CZ', HUN: 'HU', ROU: 'RO', MYS: 'MY', TWN: 'TW', HKG: 'HK' };
+    const countryNamesToCode = { 'UNITED STATES': 'US', 'UNITED STATES OF AMERICA': 'US', 'USA': 'US', 'SPAIN': 'ES', 'FRANCE': 'FR', 'ITALY': 'IT', 'BRAZIL': 'BR', 'MEXICO': 'MX', 'ARGENTINA': 'AR', 'CANADA': 'CA', 'AUSTRALIA': 'AU', 'GERMANY': 'DE', 'CHINA': 'CN', 'JAPAN': 'JP', 'INDIA': 'IN', 'RUSSIA': 'RU', 'UNITED KINGDOM': 'GB', 'GREAT BRITAIN': 'GB', 'ENGLAND': 'GB', 'PORTUGAL': 'PT', 'GREECE': 'GR', 'TURKEY': 'TR', 'NETHERLANDS': 'NL', 'SWEDEN': 'SE', 'NORWAY': 'NO', 'EGYPT': 'EG', 'SOUTH AFRICA': 'ZA', 'CHILE': 'CL', 'COLOMBIA': 'CO', 'PERU': 'PE', 'SWITZERLAND': 'CH', 'AUSTRIA': 'AT', 'POLAND': 'PL', 'CZECH REPUBLIC': 'CZ', 'HUNGARY': 'HU', 'ROMANIA': 'RO', 'SINGAPORE': 'SG', 'NEW ZEALAND': 'NZ', 'SLOVENIA': 'SI', 'BELGIUM': 'BE', 'DENMARK': 'DK', 'FINLAND': 'FI', 'IRELAND': 'IE', 'TAIWAN': 'TW', 'HONG KONG': 'HK' };
+    const defaultCountry = { name: 'Mundo', language: 'Español', phrase: 'Te amo', capital: 'Global', region: 'Global', curiosity: 'Selecciona un país para descubrir un mensaje especial.', romanticPhrase: 'El amor se siente en cada rincón del mundo.', flag: '🌍', image: 'https://images.unsplash.com/photo-1519125323398-675f0ddb6308?auto=format&fit=crop&w=1400&q=80' };
+
+    const christianPoems = [
+      { id: 'c1', title: 'Amor bendecido', category: 'Amor bendecido por Dios', text: 'Dios nos une con un cariño puro y lleno de promesas eternas.', tags: ['Dios', 'amor', 'promesa'] },
+      { id: 'c2', title: 'Noviazgo de fe', category: 'Noviazgo cristiano', text: 'Caminamos juntos confiando en que Dios guía cada paso de nuestro amor.', tags: ['noviazgo', 'fe', 'compañía'] },
+      { id: 'c3', title: 'Matrimonio santo', category: 'Matrimonio', text: 'Nuestro hogar es un altar donde el amor y la fe se encuentran cada día.', tags: ['matrimonio', 'hogar', 'gracia'] },
+      { id: 'c4', title: 'Gratitud por ti', category: 'Gratitud por la pareja', text: 'Agradezco a Dios cada vez que miro tus ojos y siento su amor en nosotros.', tags: ['gratitud', 'pareja', 'bendición'] },
+      { id: 'c5', title: 'Fe en pareja', category: 'Fe en pareja', text: 'Nuestro vínculo crece cuando ponemos a Dios al centro de nuestro corazón.', tags: ['fe', 'pareja', 'crecimiento'] },
+      { id: 'c6', title: 'Promesa divina', category: 'Promesas de Dios para el amor', text: 'Dios nos prometió un amor que abriga, fortalece y nunca se rinde.', tags: ['promesa', 'Dios', 'amor'] },
+      { id: 'c7', title: 'Amor puro', category: 'Amor puro', text: 'Nuestro amor es sencillo, verdadero y lleno de misericordia divina.', tags: ['puro', 'verdadero', 'misericordia'] },
+      { id: 'c8', title: 'Amor eterno', category: 'Amor eterno', text: 'Tu amor es un reflejo de la eternidad que Dios nos regala cada día.', tags: ['eterno', 'reflejo', 'Dios'] },
+      { id: 'c9', title: 'Camino de gracia', category: 'Fe en pareja', text: 'Cada paso juntos se vuelve más ligero cuando caminamos bajo su gracia.', tags: ['gracia', 'camino', 'pareja'] },
+      { id: 'c10', title: 'Almas unidas', category: 'Amor bendecido por Dios', text: 'Nuestras almas se encuentran porque Dios diseñó este encuentro con amor.', tags: ['alma', 'encuentro', 'diseño'] },
+      { id: 'c11', title: 'Refugio divino', category: 'Amor eterno', text: 'En ti encuentro refugio y la promesa de un amor que nunca se acaba.', tags: ['refugio', 'promesa', 'amor'] },
+      { id: 'c12', title: 'Votos al cielo', category: 'Matrimonio', text: 'Nuestros votos resuenan con la fidelidad que Dios enseñó en su palabra.', tags: ['votos', 'fidelidad', 'palabra'] },
+      { id: 'c13', title: 'Caminamos juntos', category: 'Noviazgo cristiano', text: 'Caminar a tu lado es sentir la mano de Dios guiándonos con ternura.', tags: ['caminamos', 'ternura', 'Dios'] },
+      { id: 'c14', title: 'Gracia compartida', category: 'Gratitud por la pareja', text: 'Cada gesto de amor es una pequeña gracia que Él nos concede.', tags: ['gracia', 'gesto', 'amor'] },
+      { id: 'c15', title: 'Fe sólida', category: 'Fe en pareja', text: 'Nuestra fe juntos es la roca que sostiene este amor santo.', tags: ['roca', 'sólida', 'fe'] },
+      { id: 'c16', title: 'Bendición diaria', category: 'Promesas de Dios para el amor', text: 'Cada amanecer junto a ti es una bendición que agradezco al Señor.', tags: ['amanecer', 'bendición', 'Señor'] },
+      { id: 'c17', title: 'Pureza del corazón', category: 'Amor puro', text: 'Nuestro amor respira pureza y guarda respeto en cada palabra.', tags: ['pureza', 'respeto', 'corazón'] },
+      { id: 'c18', title: 'Siempre juntos', category: 'Amor eterno', text: 'Prometo amarte como Él nos enseñó: sin condiciones y con paciencia.', tags: ['siempre', 'paciencia', 'prometo'] },
+      { id: 'c19', title: 'Fortaleza divina', category: 'Fe en pareja', text: 'Cuando el mundo tiembla, nuestro amor se sostiene en la fuerza de Dios.', tags: ['fortaleza', 'divina', 'sostiene'] },
+      { id: 'c20', title: 'Amor que perdona', category: 'Amor puro', text: 'Perdonarnos es la prueba más hermosa de la fe que compartimos.', tags: ['perdón', 'prueba', 'hermosa'] },
+      { id: 'c21', title: 'Juntos en oración', category: 'Oración', text: 'Elevamos una oración que une nuestros deseos y agradece cada momento.', tags: ['oración', 'unión', 'agradecimiento'] },
+      { id: 'c22', title: 'Bendecidos por Dios', category: 'Amor bendecido por Dios', text: 'Nuestro amor es un regalo divino que se nutre de fe y gratitud.', tags: ['bendecido', 'regalo', 'gratitud'] },
+      { id: 'c23', title: 'Promesa sagrada', category: 'Promesas de Dios para el amor', text: 'Creemos en promesas que renuevan el corazón y fortalecen nuestra unión.', tags: ['sagrada', 'renueva', 'unión'] },
+      { id: 'c24', title: 'Noviazgo santo', category: 'Noviazgo cristiano', text: 'Nuestro noviazgo es un testimonio de amor que respeta y honra.', tags: ['santo', 'honra', 'testimonio'] },
+      { id: 'c25', title: 'Amor con propósito', category: 'Amor eterno', text: 'Vivimos este amor con propósito y esperanza en cada detalle cotidiano.', tags: ['propósito', 'esperanza', 'detalle'] },
+      { id: 'c26', title: 'Fe compartida', category: 'Fe en pareja', text: 'La fe compartida hace que cada desafío sea también una oportunidad de amar.', tags: ['oportunidad', 'desafío', 'compartida'] },
+      { id: 'c27', title: 'Gracia de amar', category: 'Gratitud por la pareja', text: 'Agradezco la gracia de que tu amor me haga mejor cada día.', tags: ['gracia', 'mejor', 'agradezco'] },
+      { id: 'c28', title: 'Altar del amor', category: 'Matrimonio', text: 'Nuestro matrimonio es un altar donde la fe y el cariño se encuentran.', tags: ['altar', 'cariño', 'matrimonio'] },
+      { id: 'c29', title: 'Contigo y con Dios', category: 'Amor bendecido por Dios', text: 'Con Dios en el centro, cada paso a tu lado es un paso seguro.', tags: ['centro', 'seguro', 'contigo'] },
+      { id: 'c30', title: 'Pureza y entrega', category: 'Amor puro', text: 'Tu amor me enseña la entrega sincera y la belleza de la pureza.', tags: ['entrega', 'sincera', 'pureza'] },
+      { id: 'c31', title: 'Bendición constante', category: 'Gratitud por la pareja', text: 'Doy gracias por cada detalle que Dios nos regala en nuestro amor.', tags: ['constante', 'detalles', 'gracias'] },
+      { id: 'c32', title: 'Promesa fiel', category: 'Promesas de Dios para el amor', text: 'Nos entregamos a promesas fieles que nos sostienen en la esperanza.', tags: ['fiel', 'esperanza', 'entrega'] },
+      { id: 'c33', title: 'Luz en el camino', category: 'Fe en pareja', text: 'Nuestra fe ilumina el camino que recorremos juntos.', tags: ['luz', 'camino', 'juntos'] },
+      { id: 'c34', title: 'Dios nos guía', category: 'Noviazgo cristiano', text: 'Dios nos guía en cada decisión y fortalece nuestra relación.', tags: ['guía', 'relación', 'fuerza'] },
+      { id: 'c35', title: 'Amor con esperanza', category: 'Amor eterno', text: 'Este amor crece con esperanza y con la promesa de un futuro bendecido.', tags: ['crece', 'futuro', 'bendecido'] },
+      { id: 'c36', title: 'Alianzas de fe', category: 'Matrimonio', text: 'El matrimonio es una alianza de fe y amor que nos sostiene cada día.', tags: ['alianza', 'sostiene', 'día'] },
+      { id: 'c37', title: 'Caricias divinas', category: 'Amor puro', text: 'Tus caricias parecen besos de la gracia que nos une.', tags: ['caricias', 'gracia', 'une'] },
+      { id: 'c38', title: 'Dios en nosotros', category: 'Amor bendecido por Dios', text: 'Sentimos a Dios en cada gesto de amor que compartimos.', tags: ['gesto', 'sentimos', 'compartimos'] },
+      { id: 'c39', title: 'Crecimiento juntos', category: 'Fe en pareja', text: 'A través de la fe crecemos en amor y esperanza.', tags: ['crecemos', 'esperanza', 'juntos'] },
+      { id: 'c40', title: 'Agradecido por ti', category: 'Gratitud por la pareja', text: 'Soy agradecido por tu presencia y por la paz que trae nuestro amor.', tags: ['agradecido', 'paz', 'presencia'] },
+      { id: 'c41', title: 'Pacto sagrado', category: 'Promesas de Dios para el amor', text: 'Nuestro amor es un pacto sagrado lleno de cuidado y respeto.', tags: ['pacto', 'sagrado', 'respeto'] },
+      { id: 'c42', title: 'Confianza eterna', category: 'Amor eterno', text: 'Confío en ti y en la promesa de un amor que dura más allá del tiempo.', tags: ['confianza', 'eterna', 'tiempo'] },
+      { id: 'c43', title: 'Oración de unión', category: 'Oración', text: 'Oramos juntos por un amor que honre a Dios y nos mantenga unidos.', tags: ['oración', 'unión', 'honra'] },
+      { id: 'c44', title: 'Amor que edifica', category: 'Amor puro', text: 'Nuestro amor edifica sueños y fortalece la fe en lo cotidiano.', tags: ['edifica', 'sueños', 'fortalece'] },
+      { id: 'c45', title: 'Dios nos ama', category: 'Amor bendecido por Dios', text: 'Sabemos que Dios nos ama y nos cuida en cada paso de nuestro amor.', tags: ['ama', 'cuida', 'paso'] },
+      { id: 'c46', title: 'Corazones fieles', category: 'Fe en pareja', text: 'Nuestros corazones se mantienen fieles porque la fe es nuestro faro.', tags: ['corazones', 'fieles', 'faro'] },
+      { id: 'c47', title: 'Amor noble', category: 'Amor puro', text: 'Amar noblemente es reconocer que Dios nos hizo para cuidarnos mutuamente.', tags: ['noble', 'reconocer', 'cuidar'] },
+      { id: 'c48', title: 'Promesa de paz', category: 'Gratitud por la pareja', text: 'Agradezco la paz que nace de tu amor fiel y constante.', tags: ['paz', 'fiel', 'constante'] },
+      { id: 'c49', title: 'Fe compartida', category: 'Noviazgo cristiano', text: 'Compartir la fe nos hace más fuertes y más unidos en el amor.', tags: ['compartir', 'fuerte', 'unidos'] },
+      { id: 'c50', title: 'Amor luminoso', category: 'Amor eterno', text: 'Nuestro amor brilla con luz divina y nos guía siempre hacia el bien.', tags: ['luminoso', 'divino', 'bien'] }
+    ];
+
+    const christopherPoems = [
+      { title: 'Susurros del alma', text: 'Te susurro al oído promesas de amor eterno, guiado por la luz de Dios. Con amor, Christopher ❤️' },
+      { title: 'Luz de tu mirada', text: 'Cada mirada tuya me muestra la belleza del amor divino entre nosotros. Con amor, Christopher ❤️' },
+      { title: 'Promesas en oración', text: 'En cada oración te llevo en mi corazón como un regalo sagrado. Con amor, Christopher ❤️' },
+      { title: 'Corazón que late por fe', text: 'Mi corazón late por ti con gratitud y devoción, sintiendo tu amor cristiano. Con amor, Christopher ❤️' },
+      { title: 'Camino de rosas', text: 'Tu presencia convierte mi sendero en un jardín de esperanza y ternura. Con amor, Christopher ❤️' },
+      { title: 'Versos de esperanza', text: 'Mis versos hablan de un amor que se sostiene en fe y en promesas divinas. Con amor, Christopher ❤️' },
+      { title: 'El abrazo de Dios', text: 'Cada abrazo tuyo es un reflejo de la ternura que Dios nos da. Con amor, Christopher ❤️' },
+      { title: 'Alma enamorada', text: 'Mi alma se enamora de ti una y otra vez, viviendo cada día en tu luz. Con amor, Christopher ❤️' },
+      { title: 'Jardín de fe', text: 'Nuestro amor florece como un jardín cuidado por la gracia divina. Con amor, Christopher ❤️' },
+      { title: 'Estrella guía', text: 'Eres mi estrella que me guía hacia un amor puro y verdadero. Con amor, Christopher ❤️' },
+      { title: 'Suspiro de amor', text: 'Cada suspiro tuyo me recuerda que el amor perfecto viene de Dios. Con amor, Christopher ❤️' },
+      { title: 'Dulce promesa', text: 'Te prometo un amor que escucha, cuida y honra cada día. Con amor, Christopher ❤️' },
+      { title: 'Canto del corazón', text: 'Mi corazón canta cuando pienso en ti y en nuestro futuro juntos. Con amor, Christopher ❤️' },
+      { title: 'Refugio sagrado', text: 'En ti encuentro refugio y paz que solo Dios puede regalar. Con amor, Christopher ❤️' },
+      { title: 'Luz en la noche', text: 'Eres la luz que ilumina mis noches más oscuras y las llena de paz. Con amor, Christopher ❤️' },
+      { title: 'Camino juntos', text: 'Caminemos juntos siempre, con fe y confianza en cada paso. Con amor, Christopher ❤️' },
+      { title: 'Susurro divino', text: 'Siento a Dios susurrando en nuestro amor y bendiciendo cada instante. Con amor, Christopher ❤️' },
+      { title: 'Eterna promesa', text: 'Te prometo amor eterno, sincero y lleno de esperanza divina. Con amor, Christopher ❤️' },
+      { title: 'El brillo de tus ojos', text: 'Tu mirada es la llama que enciende mi corazón cada mañana. Con amor, Christopher ❤️' },
+      { title: 'Corazón agradecido', text: 'Doy gracias a Dios por tenerte y por el amor que compartimos. Con amor, Christopher ❤️' },
+      { title: 'Música del alma', text: 'Tus palabras son la melodía más hermosa que mi alma conoce. Con amor, Christopher ❤️' },
+      { title: 'Fe que nos une', text: 'Nuestra fe nos une más allá de la distancia y el tiempo. Con amor, Christopher ❤️' },
+      { title: 'Amor sincero', text: 'Te amo con sinceridad, respeto y la promesa de cuidarte siempre. Con amor, Christopher ❤️' },
+      { title: 'Luz y ternura', text: 'Portas en ti la luz y la ternura que hacen único este amor. Con amor, Christopher ❤️' },
+      { title: 'Río de bendiciones', text: 'Eres el río de bendiciones que trae vida a mi corazón. Con amor, Christopher ❤️' }
+    ];
+
+    const philosophyPoems = [
+      { id: 'phil1', title: 'Platón — Del amor que busca la otra mitad', text: 'El amor es el deseo de hallarnos completos en la mirada del otro. — Platón', category: 'Clásicos', tags: ['Platón','amor'] },
+      { id: 'phil2', title: 'Aristóteles — Sobre la amistad y el amor', text: 'La amistad y el amor son virtudes compartidas que crecen cuando ambas almas se sirven mutuamente. — Aristóteles', category: 'Clásicos', tags: ['Aristóteles','amistad'] },
+      { id: 'phil3', title: 'Séneca — Amor sereno', text: 'Ama con mesura y firmeza: quien conoce el valor del otro, lo cuida sin consumirse. — Séneca', category: 'Estoicos', tags: ['Séneca','estoicismo'] },
+      { id: 'phil4', title: 'Marco Aurelio — Refugio interior', text: 'El amor verdadero comienza por el dominio de uno mismo y la serenidad compartida. — Marco Aurelio', category: 'Estoicos', tags: ['Marco Aurelio','estoicismo'] },
+      { id: 'phil5', title: 'Epicteto — Libertad en amar', text: 'Ama sin aferrarte: la libertad sostiene los corazones que se respetan. — Epicteto', category: 'Estoicos', tags: ['Epicteto','libertad'] },
+      { id: 'phil6', title: 'Confucio — Virtud y cuidado', text: 'El amor es práctica diaria: respeto, ritual y cuidado que construyen hogar. — Confucio', category: 'Oriental', tags: ['Confucio','ética'] },
+      { id: 'phil7', title: 'Lao-Tsé — Simplicidad del amor', text: 'El amor sencillo y humilde se parece al agua: nutre y no reclama. — Lao-Tsé', category: 'Oriental', tags: ['Lao-Tsé','taoísmo'] },
+      { id: 'phil8', title: 'Kierkegaard — Valentía pasional', text: 'Amar es una decisión que exige riesgo, ternura y responsabilidad personal. — Kierkegaard', category: 'Existencialismo', tags: ['Kierkegaard','decisión'] },
+      { id: 'phil9', title: 'Nietzsche — Don y creación', text: 'Amar es crear un mundo nuevo para dos, ser fuente y obra a la vez. — Nietzsche', category: 'Moderno', tags: ['Nietzsche','creación'] },
+      { id: 'phil10', title: 'Montaigne — Humanidad compartida', text: 'En el amor vemos lo mejor y lo frágil del otro; ahí reside la verdadera comprensión. — Montaigne', category: 'Renacimiento', tags: ['Montaigne','humanidad'] },
+      { id: 'phil11', title: 'John Stuart Mill — Amor libre', text: 'El amor florece donde la libertad y el respeto mutuo permiten al otro ser. — J.S. Mill', category: 'Liberalismo', tags: ['Mill','libertad'] },
+      { id: 'phil12', title: 'Simone de Beauvoir — Compromiso', text: 'Amar es reconocer al otro como proyecto y colaborar en su libertad. — Simone de Beauvoir', category: 'Feminismo', tags: ['Beauvoir','compromiso'] },
+      { id: 'phil13', title: 'Hume — Sentimiento y razón', text: 'El corazón funda lazos donde la razón encuentra sentido compartido. — David Hume', category: 'Ilustración', tags: ['Hume','sentimiento'] },
+      { id: 'phil14', title: 'Hegel — Unión de espíritus', text: 'El amor es el movimiento por el cual los dos se reconocen en una identidad mayor. — Hegel', category: 'Idealismo', tags: ['Hegel','reconocimiento'] },
+      { id: 'phil15', title: 'Thoreau — Naturaleza del amor', text: 'El amor auténtico se fortalece en la sencillez y la verdad compartida junto a la naturaleza. — Thoreau', category: 'Transcendentalismo', tags: ['Thoreau','naturaleza'] },
+      { id: 'phil16', title: 'Spinoza — Amor intelectual', text: 'El amor racional comprende y ennoblece: conocer al otro es amarlo más plenamente. — Spinoza', category: 'Racionalismo', tags: ['Spinoza','razón'] },
+      { id: 'phil17', title: 'Sartre — Libertad y elección', text: 'Amar es elegir y ser elegido en la responsabilidad absoluta de la libertad. — Sartre', category: 'Existencialismo', tags: ['Sartre','elección'] },
+      { id: 'phil18', title: 'Bertrand Russell — Afecto y razón', text: 'El afecto sincero necesita inteligencia y paciencia para crecer. — Bertrand Russell', category: 'Analítica', tags: ['Russell','afecto'] },
+      { id: 'phil19', title: 'Rousseau — Naturaleza y corazón', text: 'El corazón encuentra su libertad cuando se une con honestidad y ternura. — Rousseau', category: 'Ilustración', tags: ['Rousseau','corazón'] },
+      { id: 'phil20', title: 'Marcus Aurelius — Brevedad y valor', text: 'Recuerda la brevedad de la vida: ama sin demora y con valor. — Marco Aurelio', category: 'Estoicos', tags: ['Marco Aurelio','valor'] }
+    ];
+
+    const songs = [
+      { title: 'Ditto', artist: 'NewJeans', genre: 'K-Pop' },
+      { title: 'LOVE DIVE', artist: 'IVE', genre: 'K-Pop' },
+      { title: 'FEARLESS', artist: 'LE SSERAFIM', genre: 'K-Pop' },
+      { title: 'What is Love?', artist: 'TWICE', genre: 'K-Pop' },
+      { title: 'How You Like That', artist: 'BLACKPINK', genre: 'K-Pop' },
+      { title: 'Dynamite', artist: 'BTS', genre: 'K-Pop' },
+      { title: 'Blue Hour', artist: 'TXT', genre: 'K-Pop' },
+      { title: 'Falling Flower', artist: 'SEVENTEEN', genre: 'K-Pop' },
+      { title: 'Blueming', artist: 'IU', genre: 'K-Pop' },
+      { title: 'INVU', artist: 'Taeyeon', genre: 'K-Pop' },
+      { title: 'Anti-Hero', artist: 'Taylor Swift', genre: 'Pop' },
+      { title: 'Perfect', artist: 'Ed Sheeran', genre: 'Pop' },
+      { title: 'All of Me', artist: 'John Legend', genre: 'Balada' },
+      { title: 'Locked Out of Heaven', artist: 'Bruno Mars', genre: 'Pop' },
+      { title: 'Positions', artist: 'Ariana Grande', genre: 'Pop' },
+      { title: 'drivers license', artist: 'Olivia Rodrigo', genre: 'Pop' },
+      { title: 'A Thousand Years', artist: 'Christina Perri', genre: 'Balada' },
+      { title: 'Te Amo', artist: 'Franco de Vita', genre: 'Latina' },
+      { title: 'Amor Eterno', artist: 'Juan Gabriel', genre: 'Latina' },
+      { title: 'Mi Persona Favorita', artist: 'Alejandro Sanz y Camila Cabello', genre: 'Latina' },
+      { title: 'How Great Is Our God', artist: 'Chris Tomlin', genre: 'Cristiana' },
+      { title: 'Oceans', artist: 'Hillsong United', genre: 'Cristiana' },
+      { title: 'Graves into Gardens', artist: 'Elevation Worship', genre: 'Cristiana' },
+      { title: 'Goodness of God', artist: 'Bethel Music', genre: 'Cristiana' },
+      { title: 'Who You Say I Am', artist: 'Lauren Daigle', genre: 'Cristiana' },
+      { title: 'Burbujas de Amor', artist: 'Juan Luis Guerra', genre: 'Latina' },
+      { title: 'Entra en mi vida', artist: 'Sin Bandera', genre: 'Latina' },
+      { title: 'Me Niego', artist: 'Reik', genre: 'Latina' },
+      { title: 'Presiento', artist: 'Morat', genre: 'Latina' },
+      { title: 'Somebody to Love', artist: 'Queen', genre: 'Pop' },
+      { title: 'At My Worst', artist: 'Pink Sweat$', genre: 'Pop' },
+      { title: 'When I Was Your Man', artist: 'Bruno Mars', genre: 'Balada' },
+      { title: 'Say You Won’t Let Go', artist: 'James Arthur', genre: 'Balada' },
+      { title: 'Fix You', artist: 'Coldplay', genre: 'Balada' },
+      { title: 'Yellow', artist: 'Coldplay', genre: 'Pop' },
+      { title: 'Always Remember Us This Way', artist: 'Lady Gaga', genre: 'Pop' },
+      { title: 'Someone Like You', artist: 'Adele', genre: 'Balada' },
+      { title: 'If I Ain’t Got You', artist: 'Alicia Keys', genre: 'Balada' },
+      { title: 'Marry Me', artist: 'Train', genre: 'Balada' },
+      { title: 'True Love', artist: 'Pink', genre: 'Pop' },
+      { title: 'Photograph', artist: 'Ed Sheeran', genre: 'Pop' },
+      { title: 'Love Story', artist: 'Taylor Swift', genre: 'Pop' },
+      { title: 'Never Enough', artist: 'Loren Allred', genre: 'Balada' },
+      { title: 'I Don’t Want to Miss a Thing', artist: 'Aerosmith', genre: 'Balada' },
+      { title: 'I Will Always Love You', artist: 'Whitney Houston', genre: 'Balada' },
+      { title: 'Perfect Duet', artist: 'Ed Sheeran & Beyoncé', genre: 'Pop' },
+      { title: 'My Heart Will Go On', artist: 'Céline Dion', genre: 'Balada' },
+      { title: 'Like I’m Gonna Lose You', artist: 'Meghan Trainor', genre: 'Pop' },
+      { title: 'Stand by Me', artist: 'Ben E. King', genre: 'Soul' },
+      { title: 'At Last', artist: 'Etta James', genre: 'Soul' },
+      { title: 'Best Part', artist: 'Daniel Caesar & H.E.R.', genre: 'R&B' },
+      { title: 'Die a Happy Man', artist: 'Thomas Rhett', genre: 'Country' },
+      { title: 'Speechless', artist: 'Dan + Shay', genre: 'Country' },
+      { title: 'Bless the Broken Road', artist: 'Rascal Flatts', genre: 'Country' },
+      { title: 'Everything', artist: 'Michael Bublé', genre: 'Pop' },
+      { title: 'I Won’t Give Up', artist: 'Jason Mraz', genre: 'Pop' },
+      { title: 'You Are the Reason', artist: 'Calum Scott', genre: 'Balada' },
+      { title: 'Smile', artist: 'Uncredited', genre: 'Chill' },
+      { title: 'Home', artist: 'Michael Bublé', genre: 'Pop' },
+      { title: 'Break My Heart', artist: 'Dua Lipa', genre: 'Pop' },
+      { title: 'Lost Without You', artist: 'Freya Ridings', genre: 'Balada' },
+      { title: 'Iris', artist: 'Goo Goo Dolls', genre: 'Rock' },
+      { title: 'Can’t Help Falling in Love', artist: 'Elvis Presley', genre: 'Balada' },
+      { title: 'Make You Feel My Love', artist: 'Adele', genre: 'Balada' },
+      { title: 'Best of You', artist: 'Foo Fighters', genre: 'Rock' },
+      { title: 'Baby', artist: 'Justin Bieber', genre: 'Pop' },
+      { title: 'Gravity', artist: 'Sara Bareilles', genre: 'Pop' },
+      { title: 'You & I', artist: 'One Direction', genre: 'Pop' },
+      { title: 'Unconditionally', artist: 'Katy Perry', genre: 'Pop' },
+      { title: 'Stuck on You', artist: 'Lionel Richie', genre: 'Soul' },
+      { title: 'Let Her Go', artist: 'Passenger', genre: 'Pop' },
+      { title: 'I Choose You', artist: 'Sara Bareilles', genre: 'Pop' },
+      { title: 'Lucky', artist: 'Jason Mraz & Colbie Caillat', genre: 'Pop' },
+      { title: 'Signed, Sealed, Delivered', artist: 'Stevie Wonder', genre: 'Soul' },
+      { title: 'Something Just Like This', artist: 'The Chainsmokers & Coldplay', genre: 'Pop' },
+      { title: 'Make You Feel My Love', artist: 'Bob Dylan', genre: 'Folk' },
+      { title: 'When You Say Nothing at All', artist: 'Ronan Keating', genre: 'Pop' }
+    ];
+    const moreSongs = Array.from({ length: 20 }, (_, index) => ({ title: `Canción romántica extra ${index + 1}`, artist: 'Artista especial', genre: 'Romántica' }));
+    const allSongs = [...songs, ...moreSongs];
+
+    const favorites = JSON.parse(localStorage.getItem('favoritesData') || '{"poems": [], "songs": []}');
+    const themeKey = 'paraMiPrometidoTheme';
+
+    const countryElements = {
+      name: document.getElementById('countryName'),
+      phrase: document.getElementById('countryPhrase'),
+      capital: document.getElementById('countryCapital'),
+      region: document.getElementById('countryRegion'),
+      language: document.getElementById('countryLanguage'),
+      curiosity: document.getElementById('countryCuriosity'),
+      romanticPhrase: document.getElementById('countryRomanticPhrase'),
+      flag: document.getElementById('countryFlag'),
+      image: document.getElementById('countryImage')
+    };
+    const mapError = document.getElementById('mapError');
+    const christianList = document.getElementById('christianList');
+    const christianSearch = document.getElementById('christianSearch');
+    const christianEmpty = document.getElementById('christianEmpty');
+    const christopherList = document.getElementById('christopherList');
+    const philosophyList = document.getElementById('philosophyList');
+    const philosophySearch = document.getElementById('philosophySearch');
+    const philosophyEmpty = document.getElementById('philosophyEmpty');
+    const philosophyTags = document.getElementById('philosophyTags');
+    const songList = document.getElementById('songList');
+    const songSearch = document.getElementById('songSearch');
+    const songFilters = document.getElementById('songFilters');
+    const songEmpty = document.getElementById('songEmpty');
+    const favoritePoems = document.getElementById('favoritePoems');
+    const favoritesPoemsEmpty = document.getElementById('favoritesPoemsEmpty');
+    const favoriteSongs = document.getElementById('favoriteSongs');
+    const favoritesSongsEmpty = document.getElementById('favoritesSongsEmpty');
+    const themeToggle = document.getElementById('themeToggle');
+    const settingsThemeToggle = document.getElementById('settingsThemeToggle');
+    const navToggle = document.getElementById('navToggle');
+    const navigation = document.getElementById('navigation');
+    const scrollFavorites = document.getElementById('scrollFavorites');
+    const toggleTopbar = document.getElementById('toggleTopbar');
+    const resetMap = document.getElementById('resetMap');
+    
+    const christianReset = document.getElementById('christianReset');
+    const philosophyReset = document.getElementById('philosophyReset');
+    const songReset = document.getElementById('songReset');
+    const randomSongs = document.getElementById('randomSongs');
+    const christianPagination = document.getElementById('christianPagination');
+    const philosophyPagination = document.getElementById('philosophyPagination');
+    const songPagination = document.getElementById('songPagination');
+    const copyLove = document.getElementById('copyLove');
+    const shareLove = document.getElementById('shareLove');
+    const clearFavorites = document.getElementById('clearFavorites');
+    const welcomeBibleMessages = [
+      { title: 'Mensaje de luz', text: '«Este es el día que hizo Jehová; nos gozaremos y alegraremos en él.» — Salmo 118:24' },
+      { title: 'Mensaje de paz', text: '«La paz os dejo, mi paz os doy.» — Juan 14:27' },
+      { title: 'Mensaje de esperanza', text: '«Porque yo sé los planes que tengo para vosotros.» — Jeremías 29:11' },
+      { title: 'Mensaje de amor', text: '«Amaos unos a otros como yo os he amado.» — Juan 13:34' },
+      { title: 'Mensaje de fortaleza', text: '«Todo lo puedo en Cristo que me fortalece.» — Filipenses 4:13' },
+      { title: 'Mensaje de alegría', text: '«Alégrense siempre en el Señor; otra vez digo: alégrense.» — Filipenses 4:4' }
+    ];
+
+    function randomizeWelcomeMessages() {
+      const cards = [
+        document.getElementById('welcomeCard1'),
+        document.getElementById('welcomeCard2'),
+        document.getElementById('welcomeCard3')
+      ];
+      const shuffled = [...welcomeBibleMessages].sort(() => Math.random() - 0.5);
+      cards.forEach((card, index) => {
+        if (!card) return;
+        const message = shuffled[index % shuffled.length];
+        card.querySelector('strong').textContent = message.title;
+        card.querySelector('span').textContent = message.text;
+      });
+    }
+
+    function saveFavorites() {
+      localStorage.setItem('favoritesData', JSON.stringify(favorites));
+    }
+
+    function updateTheme(enabled) {
+      document.body.classList.toggle('dark', enabled);
+      themeToggle.checked = enabled;
+      settingsThemeToggle.checked = enabled;
+      localStorage.setItem(themeKey, enabled ? 'dark' : 'light');
+    }
+
+    function normalizeCode(feature) {
+      const props = feature?.properties || {};
+      let code = String(props.iso_a2 || props.ISO_A2 || props.iso_a3 || props.ISO_A3 || props.iso || props.ISO || '').toUpperCase();
+      if (!code && props.ADMIN) {
+        const name = String(props.ADMIN).toUpperCase();
+        code = countryNamesToCode[name] || countryNamesToCode[name.replace(/\s+REPUBLIC$/, '')] || countryNamesToCode[name.replace(/\s+KINGDOM$/, '')] || countryNamesToCode[name.replace(/\s+DEMOCRATIC$/, '')] || '';
+      }
+      if (!code && props.name) {
+        const name = String(props.name).toUpperCase();
+        code = countryNamesToCode[name] || countryNamesToCode[name.replace(/\s+REPUBLIC$/, '')] || '';
+      }
+      if (code.length === 3) code = countryA3ToA2[code] || code;
+      return code;
+    }
+
+    function getCountryObject(feature) {
+      const code = normalizeCode(feature);
+      return { ...defaultCountry, ...(code && countryData[code] ? countryData[code] : {}) };
+    }
+
+    function renderCountry(country) {
+      countryElements.name.textContent = country.name;
+      countryElements.phrase.textContent = country.phrase;
+      countryElements.capital.textContent = country.capital;
+      countryElements.region.textContent = country.region;
+      countryElements.language.textContent = country.language;
+      countryElements.curiosity.textContent = country.curiosity;
+      countryElements.romanticPhrase.textContent = country.romanticPhrase;
+      countryElements.flag.textContent = country.flag;
+      countryElements.image.src = country.image;
+      countryElements.image.alt = `Imagen representativa de ${country.name}`;
+      countryElements.image.classList.add('glow');
+      setTimeout(() => countryElements.image.classList.remove('glow'), 600);
+    }
+
+    function styleFeature() {
+      return { color: 'rgba(255,255,255,0.9)', weight: 1.3, fillColor: 'rgba(255,103,215,0.16)', fillOpacity: 0.56, dashArray: '3 4' };
+    }
+
+    function highlightFeature(e) {
+      e.target.setStyle({ weight: 2.8, fillColor: 'rgba(255,146,240,0.34)', color: '#fff' });
+      e.target.bringToFront();
+    }
+
+    function resetHighlight(e) { e.target.setStyle(styleFeature()); }
+
+    function selectFeature(feature, layer) {
+      const country = getCountryObject(feature);
+      renderCountry(country);
+      if (layer && layer.getBounds) {
+        map.fitBounds(layer.getBounds(), { maxZoom: 4.2, padding: [20, 20] });
+      }
+    }
+
+    function onEachFeature(feature, layer) {
+      const label = feature.properties?.ADMIN || feature.properties?.name || 'País';
+      layer.bindTooltip(label, { sticky: true, direction: 'auto', className: 'leaflet-tooltip-custom' });
+      layer.on({ mouseover: highlightFeature, mouseout: resetHighlight, click: () => selectFeature(feature, layer) });
+    }
+
+    async function loadWorldGeoJSON() {
+      try {
+        const response = await fetch('https://raw.githubusercontent.com/johan/world.geo.json/master/countries.geo.json');
+        if (!response.ok) throw new Error('GeoJSON no disponible');
+        const geojson = await response.json();
+        L.geoJSON(geojson, { style: styleFeature, onEachFeature }).addTo(map);
+        mapError.style.display = 'none';
+      } catch (error) {
+        mapError.style.display = 'block';
+        mapError.textContent = 'No se pudo cargar el mapa. Intenta recargar la página o revisa tu conexión.';
+      }
+    }
+
+    function createPoemCard(poem, favoritable = true) {
+      const card = document.createElement('article');
+      card.className = 'card';
+      const id = poem.id || poem.title;
+      const isFavorite = favorites.poems.includes(id);
+      const button = favoritable ? `<button class="small-button favorite-poem" data-id="${id}">${isFavorite ? '⭐ Guardado' : '☆ Guardar'}</button>` : '';
+      card.innerHTML = `
+        <div class="card-actions">
+          <div>
+            <h3>${poem.title}</h3>
+            <span class="tag">${poem.category || 'Inspiración'}</span>
+          </div>
+          ${button}
+        </div>
+        <p>${poem.text}</p>
+        ${poem.tags ? `<div class="tag">${poem.tags.join(' • ')}</div>` : ''}
+      `;
+      if (favoritable) card.querySelector('.favorite-poem').addEventListener('click', () => togglePoemFavorite(id));
+      return card;
+    }
+
+    function createSongCard(song) {
+      const card = document.createElement('article');
+      card.className = 'card';
+      const isFavorite = favorites.songs.includes(song.title);
+      card.innerHTML = `
+        <div class="card-actions">
+          <div>
+            <h3>${song.title}</h3>
+            <span class="tag">${song.genre}</span>
+          </div>
+          <button class="small-button favorite-song" data-title="${song.title}">${isFavorite ? '⭐ Guardada' : '☆ Guardar'}</button>
+        </div>
+        <p>${song.artist}</p>
+      `;
+      card.querySelector('.favorite-song').addEventListener('click', () => toggleSongFavorite(song.title));
+      return card;
+    }
+
+    function renderList(container, items) {
+      container.innerHTML = '';
+      items.forEach(item => container.appendChild(item));
+    }
+
+    const pageSize = 10;
+    let christianPage = 1;
+    let philosophyPage = 1;
+    let songPage = 1;
+    let songGenreFilter = '';
+
+    function animateCards(container) {
+      container.classList.remove('fade-enter', 'fade-enter-active');
+      container.classList.add('fade-enter');
+      requestAnimationFrame(() => container.classList.add('fade-enter-active'));
+      setTimeout(() => container.classList.remove('fade-enter', 'fade-enter-active'), 260);
+    }
+
+    function paginate(items, page) {
+      const total = Math.max(1, Math.ceil(items.length / pageSize));
+      const current = Math.min(Math.max(1, page), total);
+      const start = (current - 1) * pageSize;
+      return { current, total, items: items.slice(start, start + pageSize) };
+    }
+
+    function renderPagination(container, page, total, onSelect) {
+      container.innerHTML = '';
+      const pagination = document.createElement('div');
+      pagination.className = 'pagination-controls';
+      const prev = document.createElement('button');
+      prev.type = 'button';
+      prev.className = `page-button${page === 1 ? ' disabled' : ''}`;
+      prev.textContent = 'Anterior';
+      if (page > 1) prev.addEventListener('click', () => onSelect(page - 1));
+      const info = document.createElement('span');
+      info.className = 'page-info';
+      info.textContent = `Página ${page} de ${total}`;
+      const next = document.createElement('button');
+      next.type = 'button';
+      next.className = `page-button${page === total ? ' disabled' : ''}`;
+      next.textContent = 'Siguiente';
+      if (page < total) next.addEventListener('click', () => onSelect(page + 1));
+      pagination.append(prev, info, next);
+      container.appendChild(pagination);
+    }
+
+    function filterText(source, query) {
+      return String(source).toLowerCase().includes(query);
+    }
+
+    function renderChristianPoems() {
+      const query = christianSearch.value.trim().toLowerCase();
+      const filtered = christianPoems.filter(poem => filterText([poem.title, poem.category, poem.text, ...(poem.tags || [])].join(' '), query));
+      const pageData = paginate(filtered, christianPage);
+      christianEmpty.classList.toggle('hidden', pageData.items.length > 0);
+      renderList(christianList, pageData.items.map(poem => createPoemCard(poem, true)));
+      renderPagination(christianPagination, pageData.current, pageData.total, page => { christianPage = page; renderChristianPoems(); });
+      animateCards(christianList);
+    }
+
+    function renderChristopherPoems() {
+      renderList(christopherList, christopherPoems.map(poem => createPoemCard(poem, false)));
+    }
+
+    function renderPhilosophyTags() {
+      const themes = ['Amor verdadero','Destino','Crecimiento','Reflexión','Vida','Felicidad','Nostalgia','Esperanza','Superación','Tiempo'];
+      philosophyTags.innerHTML = themes.map(theme => `<button type="button" class="tag-button" data-theme="${theme}">${theme}</button>`).join('');
+      philosophyTags.querySelectorAll('.tag-button').forEach(button => {
+        button.addEventListener('click', () => {
+          philosophyTags.querySelectorAll('.tag-button').forEach(btn => btn.classList.remove('active'));
+          button.classList.add('active');
+          philosophySearch.value = button.dataset.theme;
+          renderPhilosophyPoems();
+        });
+      });
+    }
+
+    function renderPhilosophyPoems() {
+      const query = philosophySearch.value.trim().toLowerCase();
+      const filtered = philosophyPoems.filter(poem => filterText([poem.title, poem.text, poem.category, ...(poem.tags || [])].join(' '), query));
+      const pageData = paginate(filtered, philosophyPage);
+      philosophyEmpty.classList.toggle('hidden', pageData.items.length > 0);
+      renderList(philosophyList, pageData.items.map(poem => createPoemCard(poem, true)));
+      renderPagination(philosophyPagination, pageData.current, pageData.total, page => { philosophyPage = page; renderPhilosophyPoems(); });
+      animateCards(philosophyList);
+    }
+
+    function renderSongFilters() {
+      const genres = [...new Set(allSongs.map(song => song.genre))].sort();
+      songFilters.innerHTML = genres.map(genre => `<button type="button" class="tag-button" data-genre="${genre}">${genre}</button>`).join('');
+      songFilters.querySelectorAll('.tag-button').forEach(button => {
+        button.addEventListener('click', () => {
+          songFilters.querySelectorAll('.tag-button').forEach(btn => btn.classList.remove('active'));
+          button.classList.add('active');
+          songPage = 1;
+          renderSongs(button.dataset.genre);
+        });
+      });
+    }
+
+    function renderSongs(genre = '') {
+      songGenreFilter = genre;
+      const query = songSearch.value.trim().toLowerCase();
+      const filtered = allSongs.filter(song => filterText([song.title, song.artist, song.genre].join(' '), query) && (!genre || song.genre === genre));
+      const pageData = paginate(filtered, songPage);
+      songEmpty.classList.toggle('hidden', pageData.items.length > 0);
+      renderList(songList, pageData.items.map(createSongCard));
+      renderPagination(songPagination, pageData.current, pageData.total, page => { songPage = page; renderSongs(songGenreFilter); });
+      animateCards(songList);
+    }
+
+    function renderFavorites() {
+      const savedPoems = christianPoems.concat(christopherPoems, philosophyPoems).filter(item => favorites.poems.includes(item.id || item.title));
+      const savedSongs = allSongs.filter(song => favorites.songs.includes(song.title));
+      renderList(favoritePoems, savedPoems.length ? savedPoems.map(poem => createPoemCard(poem, false)) : []);
+      renderList(favoriteSongs, savedSongs.length ? savedSongs.map(createSongCard) : []);
+      favoritesPoemsEmpty.classList.toggle('hidden', savedPoems.length > 0);
+      favoritesSongsEmpty.classList.toggle('hidden', savedSongs.length > 0);
+    }
+
+    function togglePoemFavorite(id) {
+      const index = favorites.poems.indexOf(id);
+      if (index >= 0) favorites.poems.splice(index, 1);
+      else favorites.poems.push(id);
+      saveFavorites();
+      renderChristianPoems();
+      renderPhilosophyPoems();
+      renderFavorites();
+    }
+
+    function toggleSongFavorite(title) {
+      const index = favorites.songs.indexOf(title);
+      if (index >= 0) favorites.songs.splice(index, 1);
+      else favorites.songs.push(title);
+      saveFavorites();
+      renderSongs();
+      renderFavorites();
+    }
+
+    
+
+    function copyToClipboard(text) {
+      navigator.clipboard.writeText(text).then(() => alert('Frase copiada al portapapeles.'));
+    }
+
+    function shareText() {
+      const text = `${countryElements.name.textContent}: ${countryElements.phrase.textContent} - ${countryElements.romanticPhrase.textContent}`;
+      if (navigator.share) {
+        navigator.share({ title: 'Frase romántica', text }).catch(() => copyToClipboard(text));
+      } else {
+        copyToClipboard(text);
+      }
+    }
+
+    function parseTimeLeft(target) {
+      const now = new Date();
+      let diff = target - now;
+      if (diff < 0) diff = 0;
+      const seconds = Math.floor((diff / 1000) % 60);
+      const minutes = Math.floor((diff / 1000 / 60) % 60);
+      const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+      const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+      return { days, hours, minutes, seconds };
+    }
+
+    function updateCountdown(id, target) {
+      const element = document.getElementById(id);
+      const time = parseTimeLeft(target);
+      element.innerHTML = ['Días','Horas','Minutos','Segundos'].map((label, index) => `<div class="countdown-value"><span>${time[['days','hours','minutes','seconds'][index]]}</span><small>${label}</small></div>`).join('');
+    }
+
+    function nextDate(month, day) {
+      const now = new Date();
+      const year = now.getFullYear();
+      const date = new Date(year, month - 1, day, 0, 0, 0);
+      if (date <= now) date.setFullYear(year + 1);
+      return date;
+    }
+
+    const map = L.map('map', { minZoom: 2, maxZoom: 6, zoomSnap: 0.1, worldCopyJump: true, zoomControl: false }).setView([20, 0], 2);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap contributors', maxZoom: 19 }).addTo(map);
+    L.control.zoom({ position: 'topright' }).addTo(map);
+    map.whenReady(() => setTimeout(() => map.invalidateSize(), 250));
+    window.addEventListener('resize', () => setTimeout(() => map.invalidateSize(), 250));
+
+    function initNavigation() {
+      navToggle.addEventListener('click', () => navigation.classList.toggle('open'));
+      navigation.querySelectorAll('.nav-link').forEach(link => link.addEventListener('click', () => navigation.classList.remove('open')));
+      navigation.querySelectorAll('.nav-link').forEach(link => link.addEventListener('click', e => {
+        e.preventDefault();
+        const target = document.querySelector(link.getAttribute('href'));
+        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }));
+    }
+
+    function initEvents() {
+      christianSearch.addEventListener('input', () => { christianPage = 1; renderChristianPoems(); });
+      christianReset.addEventListener('click', () => { christianSearch.value = ''; christianPage = 1; renderChristianPoems(); });
+      philosophySearch.addEventListener('input', () => { philosophyPage = 1; renderPhilosophyPoems(); });
+      philosophyReset.addEventListener('click', () => { philosophySearch.value = ''; philosophyPage = 1; philosophyTags.querySelectorAll('.tag-button').forEach(btn => btn.classList.remove('active')); renderPhilosophyPoems(); });
+      songSearch.addEventListener('input', () => { songPage = 1; renderSongs(songGenreFilter); });
+      songReset.addEventListener('click', () => { songSearch.value = ''; songGenreFilter = ''; songPage = 1; songFilters.querySelectorAll('.tag-button').forEach(btn => btn.classList.remove('active')); renderSongs(''); });
+      randomSongs.addEventListener('click', () => renderSongs());
+      copyLove.addEventListener('click', () => copyToClipboard(`${countryElements.name.textContent}: ${countryElements.phrase.textContent} - ${countryElements.romanticPhrase.textContent}`));
+      shareLove.addEventListener('click', shareText);
+      resetMap.addEventListener('click', () => map.setView([20, 0], 2));
+      scrollFavorites.addEventListener('click', () => document.getElementById('favoritesSection').scrollIntoView({ behavior: 'smooth' }));
+      if (toggleTopbar) toggleTopbar.addEventListener('click', () => {
+        const topbar = document.querySelector('.topbar');
+        const collapsed = topbar.classList.toggle('collapsed');
+        toggleTopbar.textContent = collapsed ? 'Mostrar opciones' : 'Ocultar opciones';
+        // toggle a body class that reduces the CSS variable --topbar-height so main moves down
+        document.body.classList.toggle('topbar-collapsed', collapsed);
+      });
+      clearFavorites.addEventListener('click', () => { favorites.poems = []; favorites.songs = []; saveFavorites(); renderFavorites(); renderChristianPoems(); renderPhilosophyPoems(); renderSongs(); });
+      themeToggle.addEventListener('change', event => updateTheme(event.target.checked));
+      settingsThemeToggle.addEventListener('change', event => updateTheme(event.target.checked));
+    }
+
+    function initClocks() {
+      function updateAnalogClock(clockId) {
+        const face = document.getElementById(clockId);
+        if (!face) return;
+        const now = new Date();
+        const hours = now.getHours() % 12 + now.getMinutes() / 60;
+        const minutes = now.getMinutes() + now.getSeconds() / 60;
+        const seconds = now.getSeconds();
+        const hr = face.querySelector('.hand.hour');
+        const mn = face.querySelector('.hand.minute');
+        const sc = face.querySelector('.hand.second');
+        if (hr) hr.style.transform = `rotate(${hours * 30}deg)`;
+        if (mn) mn.style.transform = `rotate(${minutes * 6}deg)`;
+        if (sc) sc.style.transform = `rotate(${seconds * 6}deg)`;
+      }
+      const monthlyTarget = nextDate(new Date().getMonth() + 1, 10);
+      const chrisTarget = nextDate(6, 20);
+      const joshuaTarget = nextDate(9, 14);
+      const anniversaryTarget = nextDate(7, 10);
+      // initial update
+      updateCountdown('monthlyCountdown', monthlyTarget);
+      updateCountdown('chrisCountdown', chrisTarget);
+      updateCountdown('joshuaCountdown', joshuaTarget);
+      updateCountdown('anniversaryCountdown', anniversaryTarget);
+      updateAnalogClock('monthlyClock'); updateAnalogClock('chrisClock'); updateAnalogClock('joshuaClock'); updateAnalogClock('anniversaryClock');
+      setInterval(() => {
+        updateCountdown('monthlyCountdown', monthlyTarget);
+        updateCountdown('chrisCountdown', chrisTarget);
+        updateCountdown('joshuaCountdown', joshuaTarget);
+        updateCountdown('anniversaryCountdown', anniversaryTarget);
+        updateAnalogClock('monthlyClock'); updateAnalogClock('chrisClock'); updateAnalogClock('joshuaClock'); updateAnalogClock('anniversaryClock');
+      }, 1000);
+    }
+
+    function initTheme() {
+      updateTheme(localStorage.getItem(themeKey) === 'dark');
+    }
+
+    function init() {
+      randomizeWelcomeMessages();
+      renderChristianPoems();
+      renderChristopherPoems();
+      renderPhilosophyTags();
+      renderPhilosophyPoems();
+      renderSongFilters();
+      renderSongs();
+      renderFavorites();
+      initNavigation();
+      initEvents();
+      initClocks();
+      initTheme();
+      loadWorldGeoJSON();
+    }
+
+    init();
+  </script>
+</body>
+</html>
